@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAP ↔ Manage Reco · Action ID Level</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#F0F3F7;--surface:#fff;--bar:#0D1B2A;--bar2:#152236;
+  --accent:#E05D00;--acl:#FF7A20;--blue:#1A56DB;--teal:#0891B2;
+  --text:#0F172A;--muted:#5A6A82;--faint:#94A3B8;
+  --border:#E1E7EF;--border2:#C9D5E3;--hover:#FFF3ED;
+  --ok-bg:#DCFCE7;--ok-tx:#14532D;
+  --mm-bg:#FEF3C7;--mm-tx:#92400E;
+  --mis-bg:#FEE2E2;--mis-tx:#991B1B;
+  --ext-bg:#EDE9FE;--ext-tx:#4C1D95;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --mono:'IBM Plex Mono','Courier New',monospace;
+  --sans:'IBM Plex Sans',system-ui,sans-serif;--r:6px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:14px;-webkit-font-smoothing:antialiased}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh}
+/* Topbar */
+.topbar{background:var(--bar);border-bottom:2px solid var(--accent);padding:0 20px;height:52px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+.tb-left{display:flex;align-items:center;gap:14px}
+.tb-brand{font-family:var(--mono);font-size:15px;font-weight:500;color:#fff}
+.tb-brand .sap{color:#4FC3F7}.tb-brand .arr{color:var(--accent)}.tb-brand .mgr{color:#A5F3FC}
+.tb-tag{font-size:10px;color:#64748B;background:#1E3A5F;padding:2px 8px;border-radius:20px;border:1px solid #2A4F7A}
+.tb-tag.hot{background:#3D1500;border-color:#7A2A00;color:#FCA970}
+.tb-right{font-size:11px;color:#64748B;font-family:var(--mono);display:flex;gap:14px;align-items:center}
+.live-dot{width:7px;height:7px;background:var(--acl);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+/* Filterbar */
+.fbar{background:var(--bar2);padding:10px 20px;display:flex;align-items:center;flex-wrap:wrap;gap:10px;border-bottom:1px solid #1E3A5F}
+.fg{display:flex;flex-direction:column;gap:3px}
+.fg label{font-size:10px;font-weight:600;color:#64748B;letter-spacing:.08em;text-transform:uppercase}
+.fg input,.fg select{font-family:var(--mono);font-size:12px;color:#E2E8F0;background:#0D1B2A;border:1px solid #2A4F7A;border-radius:4px;padding:5px 10px;height:32px;outline:none;transition:border-color .15s}
+.fg input:focus,.fg select:focus{border-color:var(--accent)}
+.fg select option{background:#0D1B2A}
+.fdiv{width:1px;height:32px;background:#1E3A5F;align-self:flex-end}
+.btn{height:32px;padding:0 14px;border-radius:4px;font-family:var(--sans);font-size:12px;font-weight:600;cursor:pointer;border:none;transition:all .15s;align-self:flex-end;white-space:nowrap}
+.b-apply{background:var(--accent);color:#fff}.b-apply:hover{background:#C04D00}
+.b-reset{background:transparent;color:#64748B;border:1px solid #2A4F7A}.b-reset:hover{color:#94A3B8}
+.b-dump{background:#1A56DB;color:#fff}.b-dump:hover{background:#1447B3}
+/* Main */
+.main{padding:14px 20px}
+/* Formula bar */
+.formula-bar{background:var(--surface);border:1px solid #FBCFA8;border-left:4px solid var(--accent);border-radius:var(--r);padding:9px 16px;margin-bottom:14px;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}
+.fk{font-family:var(--mono);font-weight:500;color:var(--accent);background:#FFF3ED;padding:2px 7px;border-radius:3px;font-size:11px}
+.fop{color:var(--muted);font-weight:600}
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.kc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:14px 16px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kc::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:4px 0 0 4px}
+.kc.or::before{background:var(--accent)}.kc.gn::before{background:#059669}
+.kc.rd::before{background:#DC2626}.kc.pu::before{background:#7C3AED}
+.kc-lbl{font-size:11px;color:var(--muted);font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:6px}
+.kc-val{font-family:var(--mono);font-size:24px;font-weight:500;line-height:1;margin-bottom:4px}
+.kc.or .kc-val{color:var(--accent)}.kc.gn .kc-val{color:#059669}
+.kc.rd .kc-val{color:#DC2626}.kc.pu .kc-val{color:#7C3AED}
+.kc-sub{font-size:11px;color:var(--faint)}
+/* Tabs */
+.tab-nav{display:flex;gap:2px;border-bottom:1px solid var(--border);margin-bottom:14px}
+.tab{font-size:13px;font-weight:500;color:var(--muted);background:transparent;border:none;border-bottom:3px solid transparent;padding:9px 16px;cursor:pointer;transition:all .15s;margin-bottom:-1px}
+.tab:hover{color:var(--text)}.tab.active{color:var(--accent);border-bottom-color:var(--accent)}
+/* Views */
+.view{display:none}.view.active{display:block}
+/* Table */
+.tbl-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.tbl-title{font-size:13px;font-weight:600;color:var(--text)}
+.tbl-meta{font-size:11px;color:var(--faint);font-family:var(--mono)}
+.tbl-wrap{overflow-x:auto;border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow)}
+.tbl-note{font-size:11px;color:var(--faint);margin-top:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead{position:sticky;top:0;z-index:10}
+th{background:#F8FAFC;border-bottom:1.5px solid var(--border2);padding:8px 10px;font-weight:600;font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;white-space:nowrap;cursor:pointer;user-select:none;text-align:right;transition:background .15s}
+th.L,th:first-child{text-align:left}th:hover{background:#FFF3ED;color:var(--text)}
+th.sa::after{content:' ↑';color:var(--accent)}th.sd::after{content:' ↓';color:var(--accent)}
+td{padding:7px 10px;border-bottom:1px solid var(--border);text-align:right;font-family:var(--mono);font-size:11.5px;white-space:nowrap;color:var(--text)}
+td.L{text-align:left;font-family:var(--sans)}td.C{text-align:center}
+tr:last-child td{border-bottom:none}tr:hover td{background:var(--hover)}
+tfoot td{font-weight:500;background:#F8FAFC;border-top:1.5px solid var(--border2)}
+/* Buttons in table */
+.btn-sm{height:26px;padding:0 10px;border-radius:4px;font-size:11px;font-weight:600;cursor:pointer;border:none;transition:all .15s}
+.b-export{background:transparent;color:var(--muted);border:1px solid var(--border2)}.b-export:hover{color:var(--accent);border-color:var(--accent)}
+.b-raise{background:var(--mis-bg);color:var(--mis-tx);border:1px solid #FECACA}.b-raise:hover{filter:brightness(.95)}
+/* Badges */
+.badge{font-size:10px;font-weight:700;padding:2px 8px;border-radius:20px;font-family:var(--sans)}
+.b-ok{background:var(--ok-bg);color:var(--ok-tx)}.b-mm{background:var(--mm-bg);color:var(--mm-tx)}
+.b-mis{background:var(--mis-bg);color:var(--mis-tx)}.b-ext{background:var(--ext-bg);color:var(--ext-tx)}
+/* Diff colors */
+.d-ok{color:var(--ok-tx)}.d-mm{color:var(--mm-tx);font-weight:600}
+.d-mis{color:var(--mis-tx);font-weight:600}.d-ext{color:var(--ext-tx);font-weight:600}
+/* Type chips */
+.chip{font-size:10px;font-weight:600;padding:1px 7px;border-radius:3px;font-family:var(--sans)}
+.c-grn{background:#E0F2FE;color:#0C4A6E}.c-sto{background:#EDE9FE;color:#4C1D95}
+.c-dsp{background:#FEF3C7;color:#92400E}.c-ret{background:#DCFCE7;color:#14532D}
+.c-adj{background:#FEE2E2;color:#991B1B}
+/* Charts */
+.cgrid{display:grid;grid-template-columns:2fr 1fr;gap:14px;margin-bottom:14px}
+.cc{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:16px;box-shadow:var(--shadow)}
+.clbl{font-size:12px;font-weight:600;color:var(--muted);margin-bottom:12px}
+.donut-wrap{display:flex;align-items:center;gap:16px}
+.dlegend{display:flex;flex-direction:column;gap:7px}
+.dli{display:flex;align-items:center;gap:6px;font-size:11px}
+.dldot{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+.empty{text-align:center;padding:40px;color:var(--faint);font-size:13px}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="tb-left">
+    <div class="tb-brand"><span class="sap">SAP</span> <span class="arr">↔</span> <span class="mgr">Manage</span></div>
+    <div class="tb-tag">SCM Reports · DC Ops</div>
+    <div class="tb-tag hot">Action ID Level · Granular Reco</div>
+  </div>
+  <div class="tb-right">
+    <div class="live-dot"></div>
+    <span id="refreshLbl">Loading…</span>
+    <span>·</span>
+    <span id="rowLbl">—</span>
+  </div>
+</header>
+
+<div class="fbar">
+  <div class="fg"><label>Start Date</label><input type="date" id="fS" value="2024-07-01"></div>
+  <div class="fg"><label>End Date</label><input type="date" id="fE" value="2026-03-31"></div>
+  <div class="fdiv"></div>
+  <div class="fg"><label>Plant</label>
+    <select id="fP" style="min-width:110px">
+      <option value="">All Plants</option>
+      <option>W501</option><option>W502</option><option>W503</option><option>W505</option>
+      <option>W506</option><option>W508</option><option>W509</option><option>W510</option><option>W513</option>
+    </select></div>
+  <div class="fg"><label>Action Type</label>
+    <select id="fT" style="min-width:120px">
+      <option value="">All Types</option>
+      <option value="GRN">GRN</option><option value="STO_IN">STO Inward</option>
+      <option value="STO_OUT">STO Outward</option><option value="DISPATCH">Dispatch</option>
+      <option value="RETURN">Return</option><option value="ADJ">Adjustment</option>
+    </select></div>
+  <div class="fg"><label>SKU</label><input type="text" id="fSku" placeholder="e.g. PPLB135" style="width:120px"></div>
+  <div class="fg"><label>Action ID</label><input type="text" id="fAid" placeholder="e.g. ACT-GRN" style="width:120px"></div>
+  <div class="fg"><label>Reco Status</label>
+    <select id="fSt" style="min-width:140px">
+      <option value="">All</option>
+      <option value="Matched">Matched</option>
+      <option value="Qty Mismatch">Qty Mismatch</option>
+      <option value="Missing in SAP">Missing in SAP</option>
+      <option value="Missing in Manage">Missing in Manage</option>
+    </select></div>
+  <div class="fdiv"></div>
+  <button class="btn b-apply" onclick="applyF()">Apply</button>
+  <button class="btn b-reset" onclick="resetF()">Reset</button>
+  <button class="btn b-dump" onclick="dlDump()">↓ Full Dump</button>
+</div>
+
+<div class="main">
+
+<div class="formula-bar">
+  <span class="fk">Reco Check</span><span class="fop">:</span>
+  <span class="fk">SAP Doc Qty</span><span class="fop">=</span><span class="fk">Manage Action Qty</span>
+  <span class="fop">per</span><span class="fk">action_id</span><span class="fop">×</span><span class="fk">inventory_item_id</span>
+  <span style="font-size:11px;color:var(--muted);margin-left:4px">· Delta = Manage − SAP · +ve = Manage excess · −ve = SAP excess</span>
+</div>
+
+<div class="kpi-row">
+  <div class="kc gn"><div class="kc-lbl">Matched Actions</div><div class="kc-val" id="k1">—</div><div class="kc-sub" id="k1s">—</div></div>
+  <div class="kc rd"><div class="kc-lbl">Qty Mismatches</div><div class="kc-val" id="k2">—</div><div class="kc-sub" id="k2s">—</div></div>
+  <div class="kc or"><div class="kc-lbl">Total Abs Delta</div><div class="kc-val" id="k3">—</div><div class="kc-sub" id="k3s">—</div></div>
+  <div class="kc pu"><div class="kc-lbl">Missing Actions</div><div class="kc-val" id="k4">—</div><div class="kc-sub" id="k4s">—</div></div>
+</div>
+
+<div class="tab-nav">
+  <button class="tab active" data-v="action"  onclick="sv('action',this)">🔍 Action ID Level</button>
+  <button class="tab"        data-v="sku"     onclick="sv('sku',this)">SKU / Batch</button>
+  <button class="tab"        data-v="bytype"  onclick="sv('bytype',this)">By Action Type</button>
+  <button class="tab"        data-v="trend"   onclick="sv('trend',this)">Trend</button>
+</div>
+
+<!-- ACTION VIEW -->
+<div id="view-action" class="view active">
+  <div class="tbl-hdr">
+    <div><div class="tbl-title">Action ID Level — SAP ↔ Manage Transaction Mapping</div>
+    <div class="tbl-meta" id="aMeta">—</div></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <span id="aCnt" style="font-size:11px;color:var(--faint);font-family:var(--mono)"></span>
+      <button class="btn-sm b-export" onclick="expCSV('action')">↓ CSV</button>
+    </div>
+  </div>
+  <div class="tbl-wrap">
+    <table id="tA">
+      <thead><tr>
+        <th class="L" data-col="actionId">Action ID</th>
+        <th class="L" data-col="sapDocNo">SAP Doc No</th>
+        <th class="L" data-col="inventoryItemId">Inv Item ID</th>
+        <th class="L" data-col="skuId">SKU</th>
+        <th class="L" data-col="batchId">Batch</th>
+        <th class="L" data-col="plant">Plant</th>
+        <th class="L" data-col="actionType">Type</th>
+        <th class="L" data-col="actionDate">Date</th>
+        <th data-col="manageQty">Manage Qty</th>
+        <th data-col="sapQty">SAP Qty</th>
+        <th data-col="delta">Delta</th>
+        <th data-col="absDelta">Abs Delta</th>
+        <th class="L" data-col="recoStatus">Status</th>
+      </tr></thead>
+      <tbody id="bA"></tbody>
+      <tfoot><tr id="fA"></tr></tfoot>
+    </table>
+  </div>
+  <div class="tbl-note">Delta = Manage Qty − SAP Qty · +ve = Manage records more (unposted SAP movement) · −ve = SAP records more (ghost posting or partial Manage receipt)</div>
+</div>
+
+<!-- SKU VIEW -->
+<div id="view-sku" class="view">
+  <div class="tbl-hdr">
+    <div><div class="tbl-title">SKU / Batch Aggregation</div>
+    <div class="tbl-meta">Grouped by SKU + Batch + Plant · Sorted by Abs Delta ↓</div></div>
+    <button class="btn-sm b-export" onclick="expCSV('sku')">↓ CSV</button>
+  </div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th class="L">SKU</th><th class="L">Batch</th><th class="L">Plant</th>
+        <th>Total Actions</th><th>Matched</th><th>Mismatch</th><th>Missing</th>
+        <th>Manage Total</th><th>SAP Total</th><th>Net Delta</th><th>Abs Delta</th><th class="L">Match %</th>
+      </tr></thead>
+      <tbody id="bSku"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- BY TYPE VIEW -->
+<div id="view-bytype" class="view">
+  <div class="cgrid">
+    <div class="cc"><div class="clbl">Actions by Type — Matched vs Mismatch vs Missing</div><canvas id="cType" height="200"></canvas></div>
+    <div class="cc">
+      <div class="clbl">Reco Status Distribution</div>
+      <div class="donut-wrap">
+        <canvas id="cDonut" width="150" height="150" style="max-width:150px"></canvas>
+        <div class="dlegend" id="dLeg"></div>
+      </div>
+    </div>
+  </div>
+  <div class="tbl-hdr"><div class="tbl-title">Summary by Action Type</div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th class="L">Action Type</th><th>Total</th><th>Matched</th>
+        <th>Qty Mismatch</th><th>Missing in SAP</th><th>Missing in Manage</th>
+        <th>Match %</th><th>Total Abs Delta</th>
+      </tr></thead>
+      <tbody id="bType"></tbody>
+    </table>
+  </div>
+</div>
+
+
+<!-- TREND VIEW -->
+<div id="view-trend" class="view">
+  <div class="cgrid">
+    <div class="cc"><div class="clbl">Net Delta by Month (Manage − SAP rollup per action_id)</div><canvas id="cTrendNet" height="200"></canvas></div>
+    <div class="cc"><div class="clbl">Mismatch + Missing Count by Month</div><canvas id="cTrendMM" height="200"></canvas></div>
+  </div>
+  <div class="tbl-hdr"><div class="tbl-title">Monthly Trend</div></div>
+  <div class="tbl-wrap">
+    <table>
+      <thead><tr>
+        <th class="L">Month</th><th>Actions</th><th>Matched</th><th>Mismatch</th>
+        <th>Missing</th><th>Net Delta</th><th>Abs Delta</th><th class="L">Observation</th>
+      </tr></thead>
+      <tbody id="bTrend"></tbody>
+    </table>
+  </div>
+</div>
+
+</div><!-- /main -->
+
+<script>
+// ── Data ──────────────────────────────────────────────────────────────────
+const AD = [
+  {actionId:'ACT-GRN-00142',sapDocNo:'5000081234',inventoryItemId:'INV-A00431',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'GRN',actionDate:'2024-07-03',manageQty:1876,sapQty:1876,recoStatus:'Matched'},
+  {actionId:'ACT-GRN-00143',sapDocNo:'5000081235',inventoryItemId:'INV-A00432',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'GRN',actionDate:'2024-07-03',manageQty:2205,sapQty:2000,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-GRN-00144',sapDocNo:'5000081236',inventoryItemId:'INV-A00433',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'GRN',actionDate:'2024-07-04',manageQty:2010,sapQty:2010,recoStatus:'Matched'},
+  {actionId:'ACT-GRN-00145',sapDocNo:'',          inventoryItemId:'INV-A00434',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'GRN',actionDate:'2024-07-04',manageQty:2432,sapQty:0,   recoStatus:'Missing in SAP'},
+  {actionId:'ACT-GRN-00201',sapDocNo:'5000082100',inventoryItemId:'INV-B00691',skuId:'PPLB690...',batchId:'0000233...',plant:'W502',actionType:'GRN',actionDate:'2024-07-05',manageQty:820, sapQty:900, recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-GRN-00202',sapDocNo:'5000082101',inventoryItemId:'INV-B00692',skuId:'PPLB690...',batchId:'0000233...',plant:'W502',actionType:'GRN',actionDate:'2024-07-05',manageQty:734, sapQty:734, recoStatus:'Matched'},
+  {actionId:'ACT-STO-00311',sapDocNo:'6000041100',inventoryItemId:'INV-C00135',skuId:'PPLB135...',batchId:'DC69214...',plant:'W501',actionType:'STO_IN',actionDate:'2024-07-08',manageQty:1863,sapQty:1863,recoStatus:'Matched'},
+  {actionId:'ACT-STO-00312',sapDocNo:'6000041101',inventoryItemId:'INV-C00136',skuId:'PPLB135...',batchId:'DC69214...',plant:'W501',actionType:'STO_IN',actionDate:'2024-07-08',manageQty:1864,sapQty:1800,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-STO-00313',sapDocNo:'6000041102',inventoryItemId:'INV-D00156',skuId:'PPLB156...',batchId:'DC26411...',plant:'W509',actionType:'STO_IN',actionDate:'2024-07-09',manageQty:1803,sapQty:1803,recoStatus:'Matched'},
+  {actionId:'ACT-STO-00314',sapDocNo:'',          inventoryItemId:'INV-D00157',skuId:'PPLB156...',batchId:'DC26411...',plant:'W509',actionType:'STO_IN',actionDate:'2024-07-09',manageQty:1802,sapQty:0,   recoStatus:'Missing in SAP'},
+  {actionId:'ACT-STO-00401',sapDocNo:'6000041200',inventoryItemId:'INV-A00431',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'STO_OUT',actionDate:'2024-07-12',manageQty:390, sapQty:390, recoStatus:'Matched'},
+  {actionId:'ACT-STO-00402',sapDocNo:'6000041201',inventoryItemId:'INV-A00432',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'STO_OUT',actionDate:'2024-07-12',manageQty:402, sapQty:450, recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-STO-00403',sapDocNo:'6000041202',inventoryItemId:'INV-F00156',skuId:'PPLB156...',batchId:'IC2D223...',plant:'W509',actionType:'STO_OUT',actionDate:'2024-07-13',manageQty:0,   sapQty:509, recoStatus:'Missing in Manage'},
+  {actionId:'ACT-DSP-00521',sapDocNo:'8000031400',inventoryItemId:'INV-A00433',skuId:'PPLB135...',batchId:'0000276...',plant:'W510',actionType:'DISPATCH',actionDate:'2024-07-15',manageQty:3960,sapQty:3960,recoStatus:'Matched'},
+  {actionId:'ACT-DSP-00522',sapDocNo:'8000031401',inventoryItemId:'INV-B00691',skuId:'PPLB690...',batchId:'0000233...',plant:'W502',actionType:'DISPATCH',actionDate:'2024-07-16',manageQty:876, sapQty:800, recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-DSP-00523',sapDocNo:'8000031402',inventoryItemId:'INV-C00135',skuId:'PPLB135...',batchId:'DC69214...',plant:'W501',actionType:'DISPATCH',actionDate:'2024-07-17',manageQty:3107,sapQty:3107,recoStatus:'Matched'},
+  {actionId:'ACT-RET-00601',sapDocNo:'9000012300',inventoryItemId:'INV-G00503',skuId:'PPLB503...',batchId:'WH12_08...',plant:'W503',actionType:'RETURN',actionDate:'2024-08-10',manageQty:470, sapQty:470, recoStatus:'Matched'},
+  {actionId:'ACT-RET-00602',sapDocNo:'9000012301',inventoryItemId:'INV-G00504',skuId:'PPLB503...',batchId:'WH12_08...',plant:'W503',actionType:'RETURN',actionDate:'2024-08-10',manageQty:469, sapQty:500, recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-RET-00603',sapDocNo:'',          inventoryItemId:'INV-K00901',skuId:'PPLB901...',batchId:'STO_2602.',plant:'W506',actionType:'RETURN',actionDate:'2026-02-08',manageQty:2100,sapQty:0,   recoStatus:'Missing in SAP'},
+  {actionId:'ACT-ADJ-00701',sapDocNo:'7000008100',inventoryItemId:'INV-E00383',skuId:'PPLB383...',batchId:'AP_0019...',plant:'W502',actionType:'ADJ',actionDate:'2026-02-12',manageQty:0,    sapQty:1,  recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-ADJ-00702',sapDocNo:'7000008101',inventoryItemId:'INV-E00384',skuId:'PPLB383...',batchId:'AP_0019...',plant:'W502',actionType:'ADJ',actionDate:'2026-02-12',manageQty:0,    sapQty:1,  recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-ADJ-00703',sapDocNo:'',          inventoryItemId:'INV-J00412',skuId:'PPLB412...',batchId:'WH_0092...',plant:'W510',actionType:'ADJ',actionDate:'2025-06-22',manageQty:4200, sapQty:0,  recoStatus:'Missing in SAP'},
+  {actionId:'ACT-ADJ-00704',sapDocNo:'7000008200',inventoryItemId:'INV-J00413',skuId:'PPLB412...',batchId:'WH_0092...',plant:'W510',actionType:'ADJ',actionDate:'2025-06-22',manageQty:4200, sapQty:4200,recoStatus:'Matched'},
+  {actionId:'ACT-GRN-00901',sapDocNo:'5000084000',inventoryItemId:'INV-X00002',skuId:'PPLB340...',batchId:'BD_1200...',plant:'W508',actionType:'GRN',actionDate:'2024-09-04',manageQty:4500,sapQty:4400,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-STO-01101',sapDocNo:'6000042000',inventoryItemId:'INV-X00004',skuId:'PPLB610...',batchId:'BD_1400...',plant:'W505',actionType:'STO_IN',actionDate:'2025-05-18',manageQty:5600,sapQty:5000,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-DSP-01301',sapDocNo:'8000033000',inventoryItemId:'INV-X00006',skuId:'PPLB820...',batchId:'BD_1600...',plant:'W503',actionType:'DISPATCH',actionDate:'2025-11-22',manageQty:6200,sapQty:6800,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-STO-01401',sapDocNo:'',          inventoryItemId:'INV-X00007',skuId:'PPLB910...',batchId:'BD_1700...',plant:'W510',actionType:'STO_OUT',actionDate:'2026-01-15',manageQty:4100,sapQty:0,  recoStatus:'Missing in SAP'},
+  {actionId:'ACT-GRN-01501',sapDocNo:'5000086000',inventoryItemId:'INV-X00008',skuId:'PPLB135...',batchId:'BD_1800...',plant:'W501',actionType:'GRN',actionDate:'2026-02-20',manageQty:7200,sapQty:6500,recoStatus:'Qty Mismatch'},
+  {actionId:'ACT-ADJ-01601',sapDocNo:'7000009000',inventoryItemId:'INV-X00009',skuId:'PPLB290...',batchId:'BD_1900...',plant:'W506',actionType:'ADJ',actionDate:'2026-03-05',manageQty:1800,sapQty:1800,recoStatus:'Matched'},
+];
+AD.forEach(r=>{r.delta=r.manageQty-r.sapQty;r.absDelta=Math.abs(r.delta);});
+
+
+const TREND=[
+  {m:'2024-07',t:11,ok:5,mm:5,mis:2,nd:3145,ad:6316,obs:'High missing actions — STO and GRN gaps'},
+  {m:'2024-08',t:2, ok:1,mm:1,mis:0,nd:-31, ad:31,  obs:'Low volume · Return variance only'},
+  {m:'2024-09',t:1, ok:0,mm:1,mis:0,nd:-100,ad:100, obs:'GRN qty mismatch on PPLB340'},
+  {m:'2025-05',t:1, ok:0,mm:1,mis:0,nd:600, ad:600, obs:'STO overage — possible unplanned receipt'},
+  {m:'2025-06',t:2, ok:1,mm:0,mis:1,nd:4200,ad:4200,obs:'⚠ ADJ missing in SAP — large gap (4,200 units)'},
+  {m:'2025-11',t:1, ok:0,mm:1,mis:0,nd:-600,ad:600, obs:'Dispatch excess in SAP vs Manage'},
+  {m:'2026-01',t:1, ok:0,mm:0,mis:1,nd:4100,ad:4100,obs:'⚠ STO_OUT missing in SAP (4,100 units)'},
+  {m:'2026-02',t:4, ok:0,mm:3,mis:1,nd:7301,ad:7702,obs:'⚠ Peak — GRN variance + return missing + ADJ gaps'},
+  {m:'2026-03',t:1, ok:1,mm:0,mis:0,nd:0,   ad:0,   obs:'Clean'},
+];
+
+// ── State ─────────────────────────────────────────────────────────────────
+let srt={action:{col:'absDelta',dir:'desc'}};
+let charts={};
+
+// ── Helpers ───────────────────────────────────────────────────────────────
+const fmt =n=>Math.round(n).toLocaleString('en-IN');
+const fmtS=n=>(n>=0?'+':'')+Math.round(n).toLocaleString('en-IN');
+function badge(s){
+  if(s==='Matched')          return`<span class="badge b-ok">✓ Matched</span>`;
+  if(s==='Qty Mismatch')     return`<span class="badge b-mm">⚠ Qty Mismatch</span>`;
+  if(s==='Missing in SAP')   return`<span class="badge b-mis">✕ Missing in SAP</span>`;
+  if(s==='Missing in Manage')return`<span class="badge b-ext">✕ Missing in Manage</span>`;
+  return`<span class="badge">${s}</span>`;
+}
+function chip(t){
+  const m={GRN:'c-grn',STO_IN:'c-sto',STO_OUT:'c-sto',DISPATCH:'c-dsp',RETURN:'c-ret',ADJ:'c-adj'};
+  return`<span class="chip ${m[t]||''}">${t}</span>`;
+}
+function dc(d){if(d===0)return'd-ok';if(Math.abs(d)>500)return'd-mis';return'd-mm';}
+
+// ── Filter ────────────────────────────────────────────────────────────────
+function gf(){return{s:document.getElementById('fS').value,e:document.getElementById('fE').value,p:document.getElementById('fP').value,t:document.getElementById('fT').value,sku:document.getElementById('fSku').value.toLowerCase(),aid:document.getElementById('fAid').value.toLowerCase(),st:document.getElementById('fSt').value};}
+function fa(f){
+  return AD.filter(r=>{
+    if(f.s&&r.actionDate<f.s)return false;
+    if(f.e&&r.actionDate>f.e)return false;
+    if(f.p&&r.plant!==f.p)return false;
+    if(f.t&&r.actionType!==f.t)return false;
+    if(f.sku&&!r.skuId.toLowerCase().includes(f.sku))return false;
+    if(f.aid&&!r.actionId.toLowerCase().includes(f.aid))return false;
+    if(f.st&&r.recoStatus!==f.st)return false;
+    return true;
+  });
+}
+
+// ── Sort ──────────────────────────────────────────────────────────────────
+function sortD(arr,view){
+  const{col,dir}=srt[view]||{col:'absDelta',dir:'desc'};
+  return[...arr].sort((a,b)=>{
+    let av=a[col],bv=b[col];
+    if(typeof av==='string')return dir==='asc'?av.localeCompare(bv):bv.localeCompare(av);
+    return dir==='asc'?av-bv:bv-av;
+  });
+}
+function setupSrt(tid,view){
+  document.querySelectorAll(`#${tid} th`).forEach(th=>{
+    const col=th.dataset.col;if(!col)return;
+    th.onclick=()=>{
+      if(!srt[view])srt[view]={col:'absDelta',dir:'desc'};
+      const s=srt[view];s.dir=(s.col===col&&s.dir==='desc')?'asc':'desc';s.col=col;
+      document.querySelectorAll(`#${tid} th`).forEach(t=>t.classList.remove('sa','sd'));
+      th.classList.add(s.dir==='asc'?'sa':'sd');render();
+    };
+  });
+}
+
+// ── Render: Action table ──────────────────────────────────────────────────
+function rAction(rows){
+  const body=document.getElementById('bA'),foot=document.getElementById('fA'),cnt=document.getElementById('aCnt');
+  if(!rows.length){body.innerHTML=`<tr><td colspan="14" class="empty">No actions match.</td></tr>`;foot.innerHTML='';cnt.textContent='';return;}
+  cnt.textContent=rows.length+' actions';
+  let tM=0,tS=0,tA=0,tD=0;
+  body.innerHTML=sortD(rows,'action').map(r=>{
+    tM+=r.manageQty;tS+=r.sapQty;tA+=r.absDelta;tD+=r.delta;
+    const sapTd=r.sapDocNo?`<td class="L" style="font-family:var(--mono);font-size:11px">${r.sapDocNo}</td>`:`<td class="L" style="font-family:var(--mono);font-size:11px;color:var(--mis-tx);font-style:italic">— not posted</td>`;
+    return`<tr>
+      <td class="L" style="font-family:var(--mono);font-weight:500;color:var(--accent);font-size:11px">${r.actionId}</td>
+      ${sapTd}
+      <td class="L" style="font-family:var(--mono);font-size:10px;color:var(--blue)">${r.inventoryItemId}</td>
+      <td class="L" style="font-family:var(--mono);font-size:11px">${r.skuId}</td>
+      <td class="L" style="font-family:var(--mono);font-size:11px">${r.batchId}</td>
+      <td class="L" style="font-weight:600;font-size:12px">${r.plant}</td>
+      <td class="L">${chip(r.actionType)}</td>
+      <td class="L" style="font-family:var(--mono);font-size:11px">${r.actionDate}</td>
+      <td>${fmt(r.manageQty)}</td><td>${fmt(r.sapQty)}</td>
+      <td class="${dc(r.delta)}">${fmtS(r.delta)}</td><td>${fmt(r.absDelta)}</td>
+      <td class="L">${badge(r.recoStatus)}</td>
+    </tr>`;
+  }).join('');
+  foot.innerHTML=`<td class="L" colspan="8">Totals (${rows.length})</td><td>${fmt(tM)}</td><td>${fmt(tS)}</td><td class="${dc(tD)}">${fmtS(tD)}</td><td>${fmt(tA)}</td><td class="L" colspan="2"></td>`;
+  document.getElementById('aMeta').textContent=`${rows.length} action(s) · Abs Delta: ${fmt(tA)} · Net: ${fmtS(tD)}`;
+}
+
+// ── Render: SKU ───────────────────────────────────────────────────────────
+function rSku(rows){
+  const map={};
+  rows.forEach(r=>{
+    const k=`${r.skuId}|${r.batchId}|${r.plant}`;
+    if(!map[k])map[k]={skuId:r.skuId,batchId:r.batchId,plant:r.plant,ta:0,ok:0,mm:0,mis:0,tm:0,ts:0,nd:0,ad:0};
+    const g=map[k];g.ta++;g.tm+=r.manageQty;g.ts+=r.sapQty;g.nd+=r.delta;g.ad+=r.absDelta;
+    if(r.recoStatus==='Matched')g.ok++;else if(r.recoStatus==='Qty Mismatch')g.mm++;else g.mis++;
+  });
+  const arr=Object.values(map).sort((a,b)=>b.ad-a.ad);
+  document.getElementById('bSku').innerHTML=arr.length?arr.map(r=>{
+    const pct=r.ta?Math.round(r.ok/r.ta*100):0;
+    const pc=pct>=90?'var(--ok-tx)':pct>=60?'var(--mm-tx)':'var(--mis-tx)';
+    return`<tr>
+      <td class="L" style="font-family:var(--mono);font-size:11px">${r.skuId}</td>
+      <td class="L" style="font-family:var(--mono);font-size:11px">${r.batchId}</td>
+      <td class="L" style="font-weight:600">${r.plant}</td>
+      <td>${fmt(r.ta)}</td><td style="color:var(--ok-tx)">${fmt(r.ok)}</td>
+      <td style="color:var(--mm-tx)">${fmt(r.mm)}</td><td style="color:var(--mis-tx)">${fmt(r.mis)}</td>
+      <td>${fmt(r.tm)}</td><td>${fmt(r.ts)}</td>
+      <td class="${dc(r.nd)}">${fmtS(r.nd)}</td><td>${fmt(r.ad)}</td>
+      <td class="L" style="font-weight:600;color:${pc}">${pct}%</td>
+    </tr>`;
+  }).join(''):`<tr><td colspan="12" class="empty">No data.</td></tr>`;
+}
+
+// ── Render: By Type ───────────────────────────────────────────────────────
+function rType(rows){
+  const types=['GRN','STO_IN','STO_OUT','DISPATCH','RETURN','ADJ'];
+  const st={};
+  types.forEach(t=>st[t]={total:0,ok:0,mm:0,misSap:0,misMgr:0,ad:0});
+  rows.forEach(r=>{
+    const s=st[r.actionType];if(!s)return;
+    s.total++;s.ad+=r.absDelta;
+    if(r.recoStatus==='Matched')s.ok++;
+    else if(r.recoStatus==='Qty Mismatch')s.mm++;
+    else if(r.recoStatus==='Missing in SAP')s.misSap++;
+    else s.misMgr++;
+  });
+  document.getElementById('bType').innerHTML=types.filter(t=>st[t].total>0).map(t=>{
+    const s=st[t];const pct=Math.round(s.ok/s.total*100);
+    return`<tr><td class="L">${chip(t)}</td><td>${s.total}</td><td style="color:var(--ok-tx)">${s.ok}</td><td style="color:var(--mm-tx)">${s.mm}</td><td style="color:var(--mis-tx)">${s.misSap}</td><td style="color:var(--ext-tx)">${s.misMgr}</td><td style="font-weight:600;color:${pct>=90?'var(--ok-tx)':pct>=60?'var(--mm-tx)':'var(--mis-tx)'}">${pct}%</td><td>${fmt(s.ad)}</td></tr>`;
+  }).join('');
+  updateTypeChart(types,st,rows);
+}
+
+// ── Render: Validation Queue ──────────────────────────────────────────────
+function mark(id,type,btn){
+  const msgs={ticket:'SAP ticket raised ✓',accept:'Variance accepted ✓',esc:'Escalated to Deepesh ✓'};
+  document.getElementById(`mn${id}`).textContent=msgs[type]||'';btn.style.opacity='.5';btn.disabled=true;
+}
+
+// ── Render: Trend ─────────────────────────────────────────────────────────
+function rTrend(){
+  document.getElementById('bTrend').innerHTML=TREND.map(r=>{
+    const isAlert=r.obs.includes('⚠');
+    return`<tr>
+      <td class="L" style="font-family:var(--mono);font-weight:500">${r.m}</td>
+      <td>${r.t}</td><td style="color:var(--ok-tx)">${r.ok}</td>
+      <td style="color:var(--mm-tx)">${r.mm}</td><td style="color:var(--mis-tx)">${r.mis}</td>
+      <td class="${dc(r.nd)}">${fmtS(r.nd)}</td><td>${fmt(r.ad)}</td>
+      <td class="L" style="${isAlert?'color:var(--mis-tx);font-weight:500':'color:var(--muted)'}">${r.obs}</td>
+    </tr>`;
+  }).join('');
+}
+
+// ── KPIs ──────────────────────────────────────────────────────────────────
+function rKPI(rows){
+  const total=rows.length;
+  const ok=rows.filter(r=>r.recoStatus==='Matched').length;
+  const mm=rows.filter(r=>r.recoStatus==='Qty Mismatch').length;
+  const mis=rows.filter(r=>r.recoStatus.startsWith('Missing')).length;
+  const tAbs=rows.reduce((s,r)=>s+r.absDelta,0);
+  const tNet=rows.reduce((s,r)=>s+r.delta,0);
+  const pct=total?Math.round(ok/total*100):0;
+  document.getElementById('k1').textContent=pct+'%';
+  document.getElementById('k1s').textContent=`${ok} of ${total} actions`;
+  document.getElementById('k2').textContent=fmt(mm);
+  document.getElementById('k2s').textContent='qty-level mismatches';
+  document.getElementById('k3').textContent=fmt(tAbs);
+  document.getElementById('k3s').textContent='Net: '+fmtS(tNet);
+  document.getElementById('k4').textContent=fmt(mis);
+  document.getElementById('k4s').textContent='in one system only';
+  document.getElementById('rowLbl').textContent=`${total} actions · ${fmt(tAbs)} delta units`;
+}
+
+// ── Charts ────────────────────────────────────────────────────────────────
+function buildCharts(){
+  const gc='rgba(0,0,0,0.05)',lc='#64748B';
+  const bx={ticks:{color:lc,font:{size:10},maxRotation:45},grid:{color:gc},border:{display:false}};
+  const by={ticks:{color:lc,font:{size:10},callback:v=>v>=1000?(v/1000).toFixed(1)+'K':v},grid:{color:gc},border:{display:false}};
+  charts.tNet=new Chart(document.getElementById('cTrendNet'),{type:'line',
+    data:{labels:TREND.map(r=>r.m),datasets:[{data:TREND.map(r=>r.nd),borderColor:'#E05D00',borderWidth:2,
+      pointBackgroundColor:TREND.map(r=>r.nd>2000?'#DC2626':r.nd<0?'#7C3AED':'#E05D00'),
+      pointRadius:5,tension:0.3,fill:false}]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:bx,y:by}}});
+  charts.tMM=new Chart(document.getElementById('cTrendMM'),{type:'bar',
+    data:{labels:TREND.map(r=>r.m),datasets:[
+      {label:'Mismatch',data:TREND.map(r=>r.mm),backgroundColor:'rgba(217,119,6,.75)',borderRadius:3,borderSkipped:false},
+      {label:'Missing', data:TREND.map(r=>r.mis),backgroundColor:'rgba(220,38,38,.75)',borderRadius:3,borderSkipped:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:10},color:lc}}},scales:{x:{...bx,stacked:true},y:{...by,stacked:true}}}});
+}
+
+function updateTypeChart(types,st,rows){
+  const active=types.filter(t=>st[t].total>0);
+  if(charts.type)charts.type.destroy();
+  charts.type=new Chart(document.getElementById('cType'),{type:'bar',
+    data:{labels:active,datasets:[
+      {label:'Matched', data:active.map(t=>st[t].ok),  backgroundColor:'rgba(5,150,105,.75)',borderRadius:3,borderSkipped:false},
+      {label:'Mismatch',data:active.map(t=>st[t].mm),  backgroundColor:'rgba(217,119,6,.75)',borderRadius:3,borderSkipped:false},
+      {label:'Missing', data:active.map(t=>st[t].misSap+st[t].misMgr),backgroundColor:'rgba(220,38,38,.75)',borderRadius:3,borderSkipped:false},
+    ]},
+    options:{responsive:true,maintainAspectRatio:true,
+      plugins:{legend:{display:true,labels:{boxWidth:10,font:{size:10},color:'#64748B'}}},
+      scales:{x:{ticks:{color:'#64748B',font:{size:10}},grid:{color:'rgba(0,0,0,.05)'},border:{display:false},stacked:true},
+              y:{ticks:{color:'#64748B',font:{size:10}},grid:{color:'rgba(0,0,0,.05)'},border:{display:false},stacked:true}}}});
+  const sc={Matched:0,'Qty Mismatch':0,'Missing in SAP':0,'Missing in Manage':0};
+  rows.forEach(r=>{sc[r.recoStatus]=(sc[r.recoStatus]||0)+1;});
+  const labs=Object.keys(sc).filter(k=>sc[k]>0);
+  const cols=['#059669','#D97706','#DC2626','#7C3AED'];
+  if(charts.donut)charts.donut.destroy();
+  charts.donut=new Chart(document.getElementById('cDonut'),{type:'doughnut',
+    data:{labels:labs,datasets:[{data:labs.map(k=>sc[k]),backgroundColor:cols,borderWidth:2,borderColor:'#fff'}]},
+    options:{responsive:false,plugins:{legend:{display:false}},cutout:'60%'}});
+  document.getElementById('dLeg').innerHTML=labs.map((l,i)=>`<div class="dli"><div class="dldot" style="background:${cols[i]}"></div><span>${l}: <strong>${sc[l]}</strong></span></div>`).join('');
+}
+
+
+// ── Export ────────────────────────────────────────────────────────────────
+function expCSV(view){
+  const f=gf();let rows,hdrs,fn;
+  if(view==='action'){
+    hdrs=['Action ID','SAP Doc No','Inv Item ID','SKU','Batch','Plant','Type','Date','Manage Qty','SAP Qty','Delta','Abs Delta','Status'];
+    rows=sortD(fa(f),'action').map(r=>[r.actionId,r.sapDocNo,r.inventoryItemId,r.skuId,r.batchId,r.plant,r.actionType,r.actionDate,r.manageQty,r.sapQty,r.delta,r.absDelta,r.recoStatus]);fn='sap_manage_reco_action.csv';
+  }else{
+    hdrs=['SKU','Batch','Plant','Total','Matched','Mismatch','Missing','Manage Total','SAP Total','Net Delta','Abs Delta'];
+    const map={};fa(f).forEach(r=>{const k=`${r.skuId}|${r.batchId}|${r.plant}`;if(!map[k])map[k]={s:r.skuId,b:r.batchId,p:r.plant,ta:0,ok:0,mm:0,mis:0,tm:0,ts:0,nd:0,ad:0};const g=map[k];g.ta++;g.tm+=r.manageQty;g.ts+=r.sapQty;g.nd+=r.delta;g.ad+=r.absDelta;if(r.recoStatus==='Matched')g.ok++;else if(r.recoStatus==='Qty Mismatch')g.mm++;else g.mis++;});
+    rows=Object.values(map).map(r=>[r.s,r.b,r.p,r.ta,r.ok,r.mm,r.mis,r.tm,r.ts,r.nd,r.ad]);fn='sap_manage_reco_sku.csv';
+  }
+  const csv=[hdrs,...rows].map(row=>row.map(v=>`"${v}"`).join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=fn;a.click();
+}
+function dlDump(){
+  const f=gf();const ts=new Date().toISOString().slice(0,10);
+  const h=['Action ID','SAP Doc No','Inv Item ID','SKU','Batch','Plant','Type','Date','Manage Qty','SAP Qty','Delta','Abs Delta','Status'];
+  const toC=(hd,rs)=>[hd,...rs].map(row=>row.map(v=>`"${v}"`).join(',')).join('\n');
+  const csv=[
+    `# SAP ↔ Manage Reco Full Dump — ${ts}`,`# Filters: Plant=${f.p||'all'} Type=${f.t||'all'} Status=${f.st||'all'}`,'',
+    '## ACTION ID LEVEL',toC(h,sortD(fa(f),'action').map(r=>[r.actionId,r.sapDocNo,r.inventoryItemId,r.skuId,r.batchId,r.plant,r.actionType,r.actionDate,r.manageQty,r.sapQty,r.delta,r.absDelta,r.recoStatus])),
+  ].join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);a.download=`sap_manage_dump_${ts}.csv`;a.click();
+}
+
+// ── Master render ─────────────────────────────────────────────────────────
+function render(){
+  const f=gf();const rows=fa(f);
+  rAction(rows);rSku(rows);rType(rows);rTrend();rKPI(rows);
+}
+function sv(name,btn){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+function applyF(){render();}
+function resetF(){
+  document.getElementById('fS').value='2024-07-01';document.getElementById('fE').value='2026-03-31';
+  ['fP','fT','fSt'].forEach(id=>document.getElementById(id).value='');
+  ['fSku','fAid'].forEach(id=>document.getElementById(id).value='');render();
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  setupSrt('tA','action');render();buildCharts();
+  const now=new Date();document.getElementById('refreshLbl').textContent='As of '+now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});
+  document.querySelectorAll('.fbar input,.fbar select').forEach(el=>el.addEventListener('change',applyF));
+  ['fSku','fAid'].forEach(id=>document.getElementById(id).addEventListener('input',applyF));
+});
+</script>
+</body>
+</html>
